@@ -36,9 +36,10 @@ def bracket_mult(pct: int, brackets: list[Bracket]) -> float:
     return 0.0
 
 
-def round_cr(x: float) -> int:
-    """Math.round semantics (half up) for non-negative credit values."""
-    return int(math.floor(x + 0.5))
+def round_cr(x) -> int:
+    """Math.round semantics (half up) for non-negative credit values.
+    Accepts int, float or Decimal (Postgres returns SUM(bigint) as Decimal)."""
+    return int(math.floor(float(x) + 0.5))
 
 
 def compute(enemy: int, ship: int, your_id: int, damage_pct: float, brackets: list[Bracket],
@@ -59,6 +60,7 @@ def is_bracket_edge(pct: int, brackets: list[Bracket]) -> bool:
 
 def fmt_k(n: float) -> str:
     """Community shorthand: 67500 -> '67.5K', 30000 -> '30K'."""
+    n = float(n)
     if n == 0:
         return "0"
     if abs(n) < 1000:

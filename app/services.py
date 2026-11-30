@@ -33,6 +33,29 @@ FLAG_TEXT = {
 }
 
 
+def resolve_choice(s: Session, model, raw: str | None, what: str) -> int | None:
+    """Accepts a picked autocomplete value (the row id) or typed text such as 'DTR',
+    'Phoenix' or 'Battleship'. Matches short name / label exactly, then by prefix,
+    then by substring; refuses unknown or ambiguous text instead of guessing."""
+    if raw is None or not str(raw).strip():
+        return None
+    raw = str(raw).strip()
+    rows = s.scalars(select(model).where(model.active.is_(True))).all()
+    if raw.isdigit() and any(r.id == int(raw) for r in rows):
+        return int(raw)
+    q = raw.casefold()
+    for test in (lambda r: q in (r.short.casefold(), r.label.casefold()),
+                 lambda r: r.short.casefold().startswith(q) or r.label.casefold().startswith(q),
+                 lambda r: q in r.short.casefold() or q in r.label.casefold()):
+        hits = [r for r in rows if test(r)]
+        if len(hits) == 1:
+            return hits[0].id
+        if len(hits) > 1:
+            names = ", ".join(r.short for r in hits[:6])
+            raise UserError(f"`{raw}` matches several {what} entries ({names}) — pick one from the list.")
+    raise UserError(f"Unknown {what} `{raw}` — pick one from the list.")
+
+
 def get_or_create_ship(s: Session, owner_id: str, owner_name: str, name: str) -> Ship:
     name = " ".join(name.split())
     ship = s.scalar(select(Ship).where(Ship.owner_id == owner_id, Ship.name_norm == normalise_ship(name)))

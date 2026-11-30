@@ -101,3 +101,20 @@ def test_delivery_only_in_open_event_and_undo():
             log_delivery(s, user_id="50", user_name="g", event_id=closed.id, ship_name="G",
                          commodity="x", amount=1)
         assert "3,600" in undo_last(s, "50")
+
+
+def test_typed_choices_are_resolved():
+    from app.services import resolve_choice
+    with SessionLocal() as s:
+        f, _, dtr, _ = ids(s)
+        cap = s.scalar(select(ShipClass).where(ShipClass.short == "Capital")).id
+        assert resolve_choice(s, Affiliation, "DTR", "id") == dtr
+        assert resolve_choice(s, Affiliation, "dtr", "id") == dtr
+        assert resolve_choice(s, Affiliation, str(dtr), "id") == dtr      # picked from the list
+        assert resolve_choice(s, Faction, "Phoenix", "faction") == f
+        assert resolve_choice(s, ShipClass, "Battleship", "class") == cap
+        assert resolve_choice(s, Faction, None, "faction") is None
+        with pytest.raises(UserError, match="Unknown"):
+            resolve_choice(s, Faction, "Xyz", "faction")
+        with pytest.raises(UserError, match="several"):
+            resolve_choice(s, Faction, "police", "faction")

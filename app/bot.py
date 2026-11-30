@@ -22,7 +22,8 @@ from .db import SessionLocal, get_setting, local_month, wait_for_db
 from .models import (Affiliation, Bounty, Event, Faction, Kill, Ship, ShipClass, as_utc,
                      normalise_ship, utcnow)
 from .payout import fmt_cr
-from .services import UserError, log_bounty, log_delivery, open_delivery_events, undo_last
+from .services import (UserError, log_bounty, log_delivery, open_delivery_events, resolve_choice,
+                       undo_last)
 from .storage import UploadError, save_bytes
 
 log = logging.getLogger("dtr.bot")
@@ -167,12 +168,16 @@ async def bounty_cmd(
 ):
     await i.response.defer(ephemeral=True, thinking=True)
     try:
-        proofs, id_proofs = await download(proof), await download(id_proof)
         with SessionLocal() as s:
+            # Picked from the list (row id) or typed by hand ("DTR", "Phoenix", "Battleship").
+            faction_id = resolve_choice(s, Faction, faction, "faction")
+            class_id = resolve_choice(s, ShipClass, ship_class, "class")
+            aff_id = resolve_choice(s, Affiliation, your_id, "id")
+            proofs, id_proofs = await download(proof), await download(id_proof)
             r = log_bounty(
                 s, user_id=uid(i), user_name=i.user.name, ship_name=ship, damage=damage,
-                victim=victim, faction_id=_int(faction), class_id=_int(ship_class),
-                affiliation_id=_int(your_id), kill_code=kill, payee=payee,
+                victim=victim, faction_id=faction_id, class_id=class_id,
+                affiliation_id=aff_id, kill_code=kill, payee=payee,
                 proof_text=proof_text or "", proofs=proofs, id_proofs=id_proofs)
             k = r.kill
             lines = [
@@ -276,9 +281,6 @@ async def undo_cmd(i: discord.Interaction):
     except UserError as e:
         await reply_error(i, str(e))
 
-
-def _int(v: str | None) -> int | None:
-    return int(v) if v and str(v).isdigit() else None
 
 
 # ---------- optional event announcements (off by default) ----------

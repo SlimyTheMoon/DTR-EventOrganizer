@@ -53,3 +53,10 @@ def test_split_transfers_at_credit_limit():
     assert split_transfers(4_500_000_000, 2_000_000_000) == [2_000_000_000, 2_000_000_000, 500_000_000]
     assert gc_lines("Kade", 157500, 2_000_000_000, "DTR Bounties") == ["/gc Kade 157500 DTR Bounties"]
     assert split_transfers(0, 2_000_000_000) == []
+
+
+def test_formatting_accepts_postgres_decimal_sums():
+    from decimal import Decimal
+    from app.payout import fmt_cr
+    assert fmt_cr(Decimal(120000)) == "120,000 cr"
+    assert fmt_k(Decimal(157500)) == "157.5K"
