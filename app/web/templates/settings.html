@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+
+<h2>Role permissions</h2>
+<p class="muted small">Every member of the Discord server can log in and see statistics. Tick what each Discord role may change. Roles are re-checked with Discord on every change, so removing a role in Discord removes access immediately. The owner set in <code>.env</code> always has every permission.</p>
+{% if error %}<div class="notice">{{ error }}</div>{% endif %}
+<form method="post" action="/settings/roles" class="panel" style="overflow-x:auto">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <table>
+    <tr><th>Role</th>{% for p, desc in PERMISSIONS.items() %}<th title="{{ desc }}">{{ p.replace('_', ' ') }}</th>{% endfor %}</tr>
+    {% for r in roles %}
+    <tr>
+      <td>{{ r.name }}<input type="hidden" name="role_ids" value="{{ r.id }}"></td>
+      {% for p in PERMISSIONS %}<td><input type="checkbox" name="p_{{ r.id }}_{{ p }}" value="1" {% if (r.id, p) in granted %}checked{% endif %}></td>{% endfor %}
+    </tr>
+    {% endfor %}
+    {% for rid in orphan %}
+    <tr>
+      <td class="muted">deleted role {{ rid }}<input type="hidden" name="role_ids" value="{{ rid }}"></td>
+      {% for p in PERMISSIONS %}<td><input type="checkbox" name="p_{{ rid }}_{{ p }}" value="1" {% if (rid, p) in granted %}checked{% endif %}></td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+  <p><button class="primary">Save permissions</button></p>
+</form>
+
+<h2>General</h2>
+<form method="post" action="/settings/general" class="panel">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="row">
+    <label>Credit limit per in-game transfer<input name="credit_limit_v" inputmode="numeric" value="{{ settings.credit_limit }}"></label>
+    <label>Text after the amount in /gc lines<input name="gc_comment" value="{{ settings.gc_comment }}"></label>
+  </div>
+  <div class="row" style="margin-top:.8rem">
+    <label>Announcement channel ID<input name="announce_channel_id" value="{{ settings.announce_channel_id }}" placeholder="empty = off"></label>
+    <label><span><input type="checkbox" name="announce_events" value="1" {% if settings.announce_events == '1' %}checked{% endif %}> Bot posts once when an event starts</span></label>
+  </div>
+  <p class="small muted">Off by default: the bot never posts on its own unless this is switched on.</p>
+  <p><button class="primary">Save</button></p>
+</form>
+{% endblock %}

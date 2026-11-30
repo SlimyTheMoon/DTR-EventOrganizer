@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:560px;margin:3rem auto">
+  <h1>Something went wrong</h1>
+  <p>{{ message }}</p>
+  <p><a href="javascript:history.back()">← Back</a></p>
+</div>
+{% endblock %}

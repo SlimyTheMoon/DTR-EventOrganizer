@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Bounties{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>Bounties{% if kill %} · {{ kill }}{% else %} · {{ month }}{% endif %}</h1>
+  <form class="inline" method="get">
+    <input type="month" name="month" value="{{ month or '' }}">
+    <select name="status">
+      <option value="">all</option>
+      {% for st in ['pending','approved','rejected'] %}<option {% if st == status %}selected{% endif %}>{{ st }}</option>{% endfor %}
+    </select>
+    <button>Filter</button>
+  </form>
+</div>
+
+<div class="panel" style="overflow-x:auto">
+<table>
+  <tr><th>Kill</th><th>Pilot / ship</th><th>Target</th><th class="num">Dmg</th><th>Calculation</th><th class="num">Payout</th><th>Proof</th><th>Status</th></tr>
+  {% for b in rows %}
+  <tr>
+    <td><a href="/bounties?kill={{ b.kill.code }}">{{ b.kill.code }}</a><br><span class="small muted">{{ b.created_at|local }}</span></td>
+    <td>{{ b.user_name }}<br><span class="small">{{ b.ship_name }} · {{ b.affiliation.short }}</span>
+        {% if b.payee != b.ship_name %}<br><span class="small muted">→ {{ b.payee }}</span>{% endif %}</td>
+    <td>{{ b.kill.victim }}<br><span class="small muted">{{ b.kill.faction.short }} · {{ b.kill.ship_class.short }}</span>
+        {% set total = b.kill.share_used() %}<br><span class="small muted">kill shares: {{ total }}%</span></td>
+    <td class="num">{{ b.damage_pct }}%</td>
+    <td class="small">({{ b.enemy_value|k }} + {{ b.class_value|k }} + {{ b.aff_value|k }}) × {{ b.mult }}
+        {% if b.event %}<br>event: {{ b.event.name }} ({{ b.event_mode }} {{ b.event_value }}){% endif %}</td>
+    <td class="num">{{ b.final_payout|cr }}{% if b.final_payout != b.payout %}<br><span class="small muted">calc. {{ b.payout|cr }}</span>{% endif %}</td>
+    <td class="thumbs">
+      {% for a in b.attachments %}<a href="/media/{{ a.path }}" target="_blank" rel="noopener"><img src="/media/{{ a.path }}" alt="{{ a.kind }}" loading="lazy"></a>{% endfor %}
+      {% if b.proof_text %}<div class="small" style="max-width:260px;word-break:break-word">{{ b.proof_text }}</div>{% endif %}
+    </td>
+    <td>
+      <span class="tag {{ b.status }}">{{ b.status }}</span>
+      {% for f in b.flag_list() %}<br><span class="tag flag" title="{{ FLAG_TEXT.get(f, f) }}">{{ FLAG_TEXT.get(f, f) }}</span>{% endfor %}
+      {% if b.reviewed_by %}<br><span class="small muted">{{ b.reviewed_by }}{% if b.review_note %}: {{ b.review_note }}{% endif %}</span>{% endif %}
+      {% if 'approve_bounties' in perms %}
+      <form method="post" action="/bounties/{{ b.id }}/review" style="margin-top:.4rem">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="next" value="{{ request.url.path }}?{{ request.url.query }}">
+        {% if b.status == 'pending' %}
+          <input name="override" placeholder="override cr" size="9">
+          <input name="note" placeholder="note / reason" size="12">
+          <button name="action" value="approve" class="ok">Approve</button>
+          <button name="action" value="reject" class="bad">Reject</button>
+        {% else %}
+          <button name="action" value="reopen">Reopen</button>
+        {% endif %}
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">No bounties.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Payouts{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>Payouts · {{ month }}</h1>
+  <form class="inline" method="get"><input type="month" name="month" value="{{ month }}"><button>Show</button>
+  <a href="/payouts.csv?month={{ month }}">CSV</a></form>
+</div>
+
+{% if pending[0] %}
+<div class="notice">{{ pending[0] }} bounties ({{ (pending[1] or 0)|cr }}) in this month are still pending and not included below.
+<a href="/bounties?status=pending&month={{ month }}">Review →</a></div>
+{% endif %}
+
+<p class="muted small">Only approved bounties count. Transfers above {{ limit|cr }} are split into several /gc lines. Credits are sent in game; tick "paid" afterwards.</p>
+
+{% for r in rows %}
+<div class="panel">
+  <div class="row" style="justify-content:space-between">
+    <div><b>{{ r.payee }}</b> <span class="muted">· {{ r.count }} bounties</span></div>
+    <div class="muted">due {{ r.due|cr }} · paid {{ r.paid|cr }} · <b style="color:var(--text)">open {{ r.remaining|cr }}</b></div>
+  </div>
+  {% for line in r.gc %}<pre class="copy">{{ line }}</pre>{% endfor %}
+  {% if r.remaining > 0 and 'mark_paid' in perms %}
+  <form class="inline" method="post" action="/payouts/mark">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <input type="hidden" name="payee" value="{{ r.payee }}">
+    <input type="hidden" name="amount" value="{{ r.remaining }}">
+    <input name="note" placeholder="note (optional)">
+    <button class="ok">Mark {{ r.remaining|cr }} as paid</button>
+  </form>
+  {% elif r.remaining == 0 %}<span class="tag approved">paid</span>{% endif %}
+</div>
+{% else %}
+<div class="panel muted">No approved bounties in {{ month }}.</div>
+{% endfor %}
+
+{% if history %}
+<h2>Payment log</h2>
+<div class="panel"><table>
+<tr><th>When</th><th>Payee</th><th class="num">Amount</th><th>By</th><th>Note</th></tr>
+{% for h in history %}<tr><td>{{ h.paid_at|local }}</td><td>{{ h.payee }}</td><td class="num">{{ h.amount|cr }}</td><td>{{ h.paid_by }}</td><td>{{ h.note }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

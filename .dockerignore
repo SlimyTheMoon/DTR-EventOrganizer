@@ -1,0 +1,6 @@
+.env
+data/
+tests/
+graphify-out/
+**/__pycache__
+.git

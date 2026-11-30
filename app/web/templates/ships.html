@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Ships{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>Ships {{ '(unverified)' if show != 'all' else '(all)' }}</h1>
+  <a href="/ships?show={{ 'all' if show != 'all' else 'unverified' }}">{{ 'Show all' if show != 'all' else 'Only unverified' }}</a>
+</div>
+<p class="muted small">Ships are registered automatically the first time a member logs with them. "Your ID" comes from the ID on the ship; verify it against the ID screenshot when necessary.</p>
+<div class="panel"><table>
+  <tr><th>Ship / character</th><th>Owner</th><th>ID</th><th>IDs used in logs</th><th>ID proof</th><th>Status</th></tr>
+  {% for sh in rows %}
+  <tr>
+    <td>{{ sh.name }}</td>
+    <td>{{ sh.owner_name }}</td>
+    <td>{{ sh.affiliation.short if sh.affiliation else '—' }}</td>
+    <td class="small">{% for aid, cnt in info[sh.id].used %}{{ affs[aid].short if aid in affs else aid }} × {{ cnt }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+    <td class="thumbs">{% for a in info[sh.id].id_proofs %}<a href="/media/{{ a.path }}" target="_blank" rel="noopener"><img src="/media/{{ a.path }}" alt="ID" loading="lazy"></a>{% else %}<span class="muted small">none</span>{% endfor %}</td>
+    <td>
+      {% if sh.verified_at %}<span class="tag approved">verified</span><br><span class="small muted">{{ sh.verified_by }}, {{ sh.verified_at|local }}</span>{% else %}<span class="tag pending">unverified</span>{% endif %}
+      {% if 'verify_ships' in perms %}
+      <form class="inline" method="post" action="/ships/{{ sh.id }}/verify" style="margin-top:.3rem">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <select name="affiliation_id">{% for a in aff_list %}<option value="{{ a.id }}" {% if sh.affiliation_id == a.id %}selected{% endif %}>{{ a.short }}</option>{% endfor %}</select>
+        <button name="action" value="verify" class="ok">Verify</button>
+        {% if sh.verified_at %}<button name="action" value="unverify">Unverify</button>{% endif %}
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">Nothing to verify.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

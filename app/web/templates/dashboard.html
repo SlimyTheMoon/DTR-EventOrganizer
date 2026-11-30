@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Stats{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>Statistics · {{ month }}</h1>
+  <form class="inline" method="get"><input type="month" name="month" value="{{ month }}"><button>Show</button></form>
+</div>
+
+{% if pending and 'approve_bounties' in perms %}
+<div class="notice">{{ pending }} bounties are waiting for approval. <a href="/bounties?status=pending&month={{ month }}">Review →</a></div>
+{% endif %}
+
+{% set cur = series[month] %}
+<div class="grid">
+  <div class="panel stat"><span>Approved this month</span><b>{{ cur.approved|cr }}</b></div>
+  <div class="panel stat"><span>Pending this month</span><b>{{ cur.pending|cr }}</b></div>
+  <div class="panel stat"><span>Bounty entries</span><b>{{ cur.count }}</b></div>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">Monthly bounties (last 12 months)</h2>
+  <div class="bars">
+    {% for m, v in series.items() %}
+    <div class="col" title="{{ m }}: approved {{ v.approved|cr }}, pending {{ v.pending|cr }}">
+      <div class="p" style="height:{{ (v.pending / peak * 100)|round(1) }}%"></div>
+      <div class="a" style="height:{{ (v.approved / peak * 100)|round(1) }}%"></div>
+      <small><a href="/?month={{ m }}">{{ m[5:] }}</a></small>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="small muted">Bright: approved · dark: pending</p>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <h2 style="margin-top:0">Top hunters</h2>
+    <table><tr><th>Pilot</th><th class="num">Kills</th><th class="num">Credits</th></tr>
+    {% for name, cnt, total in top %}<tr><td>{{ name }}</td><td class="num">{{ cnt }}</td><td class="num">{{ (total or 0)|cr }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">No bounties yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0">Kills by faction</h2>
+    <table><tr><th>Faction</th><th class="num">Shares</th></tr>
+    {% for f, cnt in by_faction %}<tr><td>{{ f }}</td><td class="num">{{ cnt }}</td></tr>
+    {% else %}<tr><td colspan="2" class="muted">—</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0">Current &amp; upcoming events</h2>
+    {% for e in events %}
+      <p><a href="/events/{{ e.id }}">{{ e.name }}</a> <span class="tag">{{ e.kind }}</span><br>
+      <span class="small muted">{{ e.starts_at|local }} → {{ e.ends_at|local }}</span></p>
+    {% else %}<p class="muted">None.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

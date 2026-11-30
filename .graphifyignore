@@ -1,0 +1,5 @@
+data/
+graphify-out/
+__pycache__/
+.pytest_cache/
+_to_delete/

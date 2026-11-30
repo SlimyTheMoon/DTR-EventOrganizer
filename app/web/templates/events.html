@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block content %}
+<h1>Events</h1>
+<div class="panel"><table>
+  <tr><th>Name</th><th>Kind</th><th>Runs</th><th>Details</th><th></th></tr>
+  {% for e in rows %}
+  <tr>
+    <td><a href="/events/{{ e.id }}">{{ e.name }}</a></td>
+    <td><span class="tag">{{ e.kind }}</span></td>
+    <td class="small">{{ e.starts_at|local }} → {{ e.ends_at|local }}</td>
+    <td class="small">{% if e.kind == 'bounty' %}{{ '×' ~ e.value if e.mode == 'multiplier' else (e.value|cr ~ ' flat') }}{% else %}{{ e.commodity_list()|join(', ') or 'any commodity' }}{% endif %}</td>
+    <td>{% if e.is_open(now) %}<span class="tag approved">open</span>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">No events yet.</td></tr>{% endfor %}
+</table></div>
+
+{% if 'manage_events' in perms %}
+<h2>New event</h2>
+{% set tz = 'Europe/Berlin' %}
+{% include "_event_form.html" %}
+{% endif %}
+{% endblock %}

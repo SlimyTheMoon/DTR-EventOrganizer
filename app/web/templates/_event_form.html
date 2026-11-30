@@ -1,0 +1,31 @@
+<form method="post" action="/events/save" class="panel">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="event_id" value="{{ event.id if event else '' }}">
+  <div class="row">
+    <label>Name<input name="name" required maxlength="120" value="{{ event.name if event else '' }}"></label>
+    <label>Kind
+      <select name="kind">
+        <option value="bounty" {% if event and event.kind == 'bounty' %}selected{% endif %}>Exceptional bounty</option>
+        <option value="delivery" {% if event and event.kind == 'delivery' %}selected{% endif %}>Delivery event</option>
+      </select></label>
+    <label>Starts ({{ tz }})<input type="datetime-local" name="starts" required value="{{ event.starts_at|local('%Y-%m-%dT%H:%M') if event else '' }}"></label>
+    <label>Ends<input type="datetime-local" name="ends" required value="{{ event.ends_at|local('%Y-%m-%dT%H:%M') if event else '' }}"></label>
+  </div>
+  <p class="small muted">Exceptional bounty: applied automatically to every kill logged while the event runs.</p>
+  <div class="row">
+    <label>Bounty mode
+      <select name="mode">
+        <option value="multiplier" {% if event and event.mode == 'multiplier' %}selected{% endif %}>× multiplier</option>
+        <option value="flat" {% if event and event.mode == 'flat' %}selected{% endif %}>flat amount (cr)</option>
+      </select></label>
+    <label>Value<input name="value" inputmode="decimal" value="{{ event.value if event else '' }}" placeholder="5 or 500000"></label>
+  </div>
+  <p class="small muted">Delivery event: members log with /delivery. Leave commodities empty to accept any.</p>
+  <div class="row">
+    <label style="flex:1">Commodities (one per line)<textarea name="commodities">{{ event.commodities if event else '' }}</textarea></label>
+    <label>Target amount<input name="target_amount" inputmode="numeric" value="{{ event.target_amount if event and event.target_amount else '' }}"></label>
+    <label><span><input type="checkbox" name="proof_required" value="1" {% if event and event.proof_required %}checked{% endif %}> proof required</span></label>
+  </div>
+  <label class="small muted">Note<textarea name="note">{{ event.note if event else '' }}</textarea></label>
+  <p><button class="primary">{{ 'Save event' if event else 'Create event' }}</button></p>
+</form>

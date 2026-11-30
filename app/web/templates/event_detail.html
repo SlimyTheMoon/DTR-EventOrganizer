@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ event.name }}{% endblock %}
+{% block content %}
+<h1>{{ event.name }} <span class="tag">{{ event.kind }}</span> {% if event.is_open(now) %}<span class="tag approved">open</span>{% endif %}</h1>
+<p class="muted">{{ event.starts_at|local }} → {{ event.ends_at|local }} · created by {{ event.created_by }}</p>
+{% if event.note %}<div class="panel">{{ event.note }}</div>{% endif %}
+
+{% if event.kind == 'delivery' %}
+  <div class="grid">
+    <div class="panel stat"><span>Delivered in total</span><b>{{ '{:,}'.format(total) }}</b></div>
+    {% if event.target_amount %}
+    <div class="panel stat"><span>Target {{ '{:,}'.format(event.target_amount) }}</span>
+      <div class="progress" style="margin-top:.6rem"><div style="width:{{ [100, total / event.target_amount * 100]|min|round(1) }}%"></div></div>
+      <span>{{ (total / event.target_amount * 100)|round(1) }} %</span></div>
+    {% endif %}
+  </div>
+  <div class="grid">
+    <div class="panel"><h2 style="margin-top:0">By pilot</h2><table>
+      <tr><th>Pilot</th><th>Commodity</th><th class="num">Amount</th><th class="num">Runs</th></tr>
+      {% for name, c, amount, runs in by_pilot %}<tr><td>{{ name }}</td><td>{{ c }}</td><td class="num">{{ '{:,}'.format(amount) }}</td><td class="num">{{ runs }}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No deliveries yet.</td></tr>{% endfor %}
+    </table></div>
+    <div class="panel"><h2 style="margin-top:0">By commodity</h2><table>
+      {% for c, amount in by_commodity %}<tr><td>{{ c }}</td><td class="num">{{ '{:,}'.format(amount) }}</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <h2>Latest deliveries</h2>
+  <div class="panel"><table>
+    <tr><th>When</th><th>Pilot</th><th>Ship</th><th>Commodity</th><th class="num">Amount</th><th>Proof</th></tr>
+    {% for d in recent %}<tr><td class="small">{{ d.created_at|local }}</td><td>{{ d.user_name }}</td><td>{{ d.ship_name }}</td><td>{{ d.commodity }}</td>
+      <td class="num">{{ '{:,}'.format(d.amount) }}</td>
+      <td class="thumbs">{% for a in d.attachments %}<a href="/media/{{ a.path }}" target="_blank" rel="noopener"><img src="/media/{{ a.path }}" alt="proof" loading="lazy"></a>{% endfor %}<span class="small">{{ d.proof_text }}</span></td></tr>
+    {% endfor %}
+  </table></div>
+{% else %}
+  <div class="panel"><p>{{ '×' ~ event.value ~ ' on the normal payout' if event.mode == 'multiplier' else (event.value|cr ~ ' flat, scaled by damage') }}</p>
+  <table><tr><th>Status</th><th class="num">Shares</th><th class="num">Credits</th></tr>
+  {% for st, cnt, total in bounty_stats %}<tr><td>{{ st }}</td><td class="num">{{ cnt }}</td><td class="num">{{ (total or 0)|cr }}</td></tr>
+  {% else %}<tr><td colspan="3" class="muted">No kills during this event yet.</td></tr>{% endfor %}</table></div>
+{% endif %}
+
+{% if 'manage_events' in perms %}
+<h2>Edit</h2>
+{% set tz = 'Europe/Berlin' %}
+{% include "_event_form.html" %}
+{% endif %}
+{% endblock %}

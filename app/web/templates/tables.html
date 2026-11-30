@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Payout tables{% endblock %}
+{% block content %}
+<h1>Payout tables</h1>
+<p class="muted">Payout = (Enemy ID + Ship type + Your ID) × damage bracket. Changes apply to new kills only; every logged kill keeps the values it was calculated with.</p>
+{% set editable = 'manage_tables' in perms %}
+{% set titles = {'factions': 'Enemy ID — faction of the ship destroyed', 'classes': 'Ship type — class of the ship destroyed', 'affiliations': 'Your ID — affiliation (ID on your own ship)'} %}
+
+{% for kind, rows in data.items() %}
+<h2>{{ titles[kind] }}</h2>
+<div class="panel">
+  {% if editable %}{% for r in rows + [None] %}{% set fid = 'f_' ~ kind ~ '_' ~ (r.id if r else 'new') %}
+  <form id="{{ fid }}" method="post" action="/tables/{{ kind }}/save">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="row_id" value="{{ r.id if r else '' }}">
+  </form>{% endfor %}{% endif %}
+  <table>
+  <tr><th>Label</th><th>Short</th><th class="num">Credits</th><th class="num">Order</th><th>Active</th>{% if editable %}<th></th>{% endif %}</tr>
+  {% for r in rows + ([None] if editable else []) %}{% set fid = 'f_' ~ kind ~ '_' ~ (r.id if r else 'new') %}
+  <tr>
+    {% if editable %}
+      <td><input form="{{ fid }}" name="label" value="{{ r.label if r else '' }}" placeholder="new entry" required size="40"></td>
+      <td><input form="{{ fid }}" name="short" value="{{ r.short if r else '' }}" required size="14"></td>
+      <td class="num"><input form="{{ fid }}" name="value" type="number" min="0" step="1" value="{{ r.value if r else 0 }}" style="width:9rem"></td>
+      <td class="num"><input form="{{ fid }}" name="sort" type="number" value="{{ r.sort if r else 99 }}" style="width:4rem"></td>
+      <td><input form="{{ fid }}" type="checkbox" name="active" value="1" {% if not r or r.active %}checked{% endif %}></td>
+      <td><button form="{{ fid }}">{{ 'Save' if r else 'Add' }}</button></td>
+    {% else %}
+      <td>{{ r.label }}</td><td>{{ r.short }}</td><td class="num">{{ r.value|cr }}</td><td class="num">{{ r.sort }}</td><td>{{ 'yes' if r.active else 'no' }}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+  </table>
+</div>
+{% endfor %}
+
+<h2>Damage brackets (share of the target's total health pool)</h2>
+<div class="panel">
+  {% if editable %}{% for b in brackets + [None] %}{% set fid = 'fb_' ~ (b.id if b else 'new') %}
+  <form id="{{ fid }}" method="post" action="/brackets/save">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="row_id" value="{{ b.id if b else '' }}">
+  </form>{% endfor %}{% endif %}
+  <table>
+  <tr><th class="num">From %</th><th class="num">To %</th><th class="num">Multiplier</th>{% if editable %}<th></th>{% endif %}</tr>
+  {% for b in brackets + ([None] if editable else []) %}{% set fid = 'fb_' ~ (b.id if b else 'new') %}
+  <tr>
+    {% if editable %}
+      <td class="num"><input form="{{ fid }}" name="min_pct" type="number" min="0" max="100" value="{{ b.min_pct if b else '' }}" required style="width:5rem"></td>
+      <td class="num"><input form="{{ fid }}" name="max_pct" type="number" min="0" max="100" value="{{ b.max_pct if b else '' }}" required style="width:5rem"></td>
+      <td class="num"><input form="{{ fid }}" name="mult" type="number" min="0" step="0.01" value="{{ b.mult if b else '' }}" required style="width:5rem"></td>
+      <td><button form="{{ fid }}">{{ 'Save' if b else 'Add' }}</button></td>
+    {% else %}
+      <td class="num">{{ b.min_pct }}</td><td class="num">{{ b.max_pct }}</td><td class="num">×{{ b.mult }}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+  </table>
+  <p class="small muted">Damage below the lowest bracket pays nothing. Shares on one kill may add up to more than ×1, as in the DTR calculator.</p>
+</div>
+{% endblock %}
